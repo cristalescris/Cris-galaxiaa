@@ -21,12 +21,22 @@ ul{padding:0}
 li{animation:colores 8s linear infinite}
 @keyframes colores{0%,100%{color:#ffe14d}25%{color:#ff6ec7}50%{color:#b08cff}75%{color:#4fd8ff}}
 @media (prefers-reduced-motion:reduce){li{animation:none;color:#ffe14d}}
+table{width:100%;border-collapse:collapse;table-layout:fixed;margin-top:16px}
+th,td{border:3px solid #fff;padding:8px;text-align:left;vertical-align:top;overflow-wrap:anywhere}
+th{color:#ffe14d}
+th:first-child{width:32%}
+td{animation:colores 8s linear infinite}
+header{overflow:hidden}
+.flota{position:absolute;max-width:42%;padding:6px 10px;border:2px solid #fff;background:rgba(0,0,0,.65);font-size:.9rem;overflow-wrap:anywhere;pointer-events:none;animation:flotar 12s ease-in-out both,colores 8s linear infinite}
+@keyframes flotar{0%{opacity:0;transform:translateY(20px)}15%,85%{opacity:1}100%{opacity:0;transform:translateY(-25px)}}
 </style>
 </head>
 <body>
 <header><h1>Galaxia de Cris</h1><canvas id="c" aria-label="Galaxia de píxeles con una estrella dorada"></canvas></header>
 <main>
-  <p>Deja un mensaje en la galaxia. Solo Cris podrá leerlo. Si envías otro, reemplaza al anterior.</p>
+  <button id="musica" type="button">♪ Activar música</button>
+  
+  <p style="text-align:center;color:#ffe14d;font-size:1.6rem;margin:0 0 10px">Determinacion</p>
   <input id="nombre" maxlength="40" placeholder="Tu nombre" aria-label="Tu nombre">
   <textarea id="texto" maxlength="240" rows="3" placeholder="Tu mensaje" aria-label="Tu mensaje"></textarea>
   <button id="enviar" disabled>Dejar mensaje</button>
@@ -34,6 +44,23 @@ li{animation:colores 8s linear infinite}
   <ul id="lista"></ul>
 </main>
 <script>
+// melodía original: cambia las notas (en hercios) si quieres
+const NOTAS=[262,330,392,523,494,392,330,392,220,262,330,440,392,330,294,330];
+let audio,reloj,nota=0;
+document.getElementById("musica").onclick=e=>{
+  if(reloj){clearInterval(reloj);reloj=null;e.target.textContent="♪ Activar música";return}
+  audio=audio||new (window.AudioContext||window.webkitAudioContext)();
+  audio.resume();
+  reloj=setInterval(()=>{
+    const o=audio.createOscillator(),v=audio.createGain(),t=audio.currentTime;
+    o.type="triangle";o.frequency.value=NOTAS[nota++%NOTAS.length];
+    v.gain.setValueAtTime(.12,t);v.gain.exponentialRampToValueAtTime(.001,t+.9);
+    o.connect(v).connect(audio.destination);o.start(t);o.stop(t+.9);
+  },420);
+  e.target.textContent="♪ Pausar música";
+};
+// color al azar para el título
+document.querySelector("h1").style.color=`hsl(${Math.floor(Math.random()*360)} 100% 70%)`;
 const $=id=>document.getElementById(id);
 const c=$("c"),x=c.getContext("2d");
 let W,H;
@@ -91,6 +118,60 @@ requestAnimationFrame(animar);
     $("enviar").disabled=false;
   };
 })();
+// PEGA AQUÍ TUS DOS DATOS DE SUPABASE (entre las comillas)
+const SUPABASE_URL = "https://hwofmyqorhfcttltyoyn.supabase.co";
+const SUPABASE_KEY = "sb_publishable_DBNtaGCPiz7qRWzB8OeUMw_8Bvjgxnw";
+
+// sonido retro al escribir
+function blip(e){
+  if(!e.data)return;
+  audio=audio||new (window.AudioContext||window.webkitAudioContext)();
+  audio.resume();
+  const o=audio.createOscillator(),v=audio.createGain(),t=audio.currentTime;
+  o.type="square";o.frequency.value=380+Math.random()*60;
+  v.gain.setValueAtTime(.06,t);v.gain.exponentialRampToValueAtTime(.001,t+.06);
+  o.connect(v).connect(audio.destination);o.start(t);o.stop(t+.06);
+}
+["nombre","texto"].forEach(id=>document.getElementById(id).addEventListener("input",blip));
+
+// envío de mensajes en tu página de GitHub
+if(SUPABASE_URL.startsWith("http")){
+  const $s=id=>document.getElementById(id),boton=$s("enviar");
+  boton.disabled=false;
+  const url=SUPABASE_URL.replace(/\/+$/,"")+"/rest/v1/mensajes";
+  let datos=[],turno=0;
+  // los mensajes guardados van flotando por la galaxia
+  setInterval(()=>{
+    if(!datos.length)return;
+    const m=datos[turno%datos.length],d=document.createElement("div");
+    d.className="flota";d.style.left=[4,52,8,50][turno%4]+"%";d.style.top=[20,30,68,74][turno%4]+"%";
+    d.textContent=m.texto+" — "+m.nombre;
+    document.querySelector("header").append(d);
+    setTimeout(()=>d.remove(),12000);turno++;
+  },3000);
+  async function cargar(){
+    try{
+      const r=await fetch(url+"?select=nombre,texto&order=creado.desc&limit=100",{headers:{apikey:SUPABASE_KEY}});
+      if(!r.ok)throw 0;
+      datos=await r.json();
+      $s("lista").replaceChildren(...datos.map(m=>{
+        const li=document.createElement("li");li.textContent=m.texto+"\n— "+m.nombre;return li;
+      }));
+    }catch(e){$s("estado").textContent="No se pudieron cargar los mensajes."}
+  }
+  cargar();setInterval(cargar,15000);
+  boton.addEventListener("click",async()=>{
+    const nombre=$s("nombre").value.trim(),texto=$s("texto").value.trim();
+    if(!nombre||!texto){$s("estado").textContent="Escribe tu nombre y tu mensaje.";return}
+    boton.disabled=true;
+    try{
+      const r=await fetch(SUPABASE_URL.replace(/\/+$/,"")+"/rest/v1/mensajes",{method:"POST",headers:{apikey:SUPABASE_KEY,"Content-Type":"application/json",Prefer:"return=minimal"},body:JSON.stringify({nombre,texto})});
+      if(!r.ok)throw 0;
+      $s("texto").value="";$s("estado").textContent="Mensaje enviado a la galaxia.";cargar();
+    }catch(e){$s("estado").textContent="No se pudo enviar. Inténtalo de nuevo."}
+    boton.disabled=false;
+  });
+}
 </script>
 </body>
 </html>
