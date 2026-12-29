@@ -211,6 +211,30 @@ document.addEventListener("keydown",e=>{
   teclas=(teclas+e.key.toLowerCase()).slice(-3);
   if(teclas==="kyu")sorpresa();
 });
+// palabra prohibida: cámbiala aquí
+const PROHIBIDA="gaster";
+let cerrando=false;
+function cerrar(){
+  if(cerrando)return;cerrando=true;
+  audio=audio||new (window.AudioContext||window.webkitAudioContext)();
+  audio.resume();
+  if(reloj)clearInterval(reloj);
+  const t=audio.currentTime;
+  [55,58,116.5,740].forEach(f=>{
+    const o=audio.createOscillator(),v=audio.createGain();
+    o.type="sawtooth";o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f/3,t+1.8);
+    v.gain.setValueAtTime(.09,t);v.gain.exponentialRampToValueAtTime(.001,t+1.8);
+    o.connect(v).connect(audio.destination);o.start(t);o.stop(t+1.8);
+  });
+  const negro=document.createElement("div");
+  negro.style.cssText="position:fixed;inset:0;background:#000;z-index:30";
+  document.body.append(negro);
+  // si el navegador no deja cerrar la pestaña, queda en blanco
+  setTimeout(()=>{window.close();setTimeout(()=>location.replace("about:blank"),300)},1800);
+}
+["nombre","texto"].forEach(id=>document.getElementById(id).addEventListener("input",e=>{
+  if(e.target.value.toLowerCase().includes(PROHIBIDA))cerrar();
+}));
 </script>
 </body>
 </html>
