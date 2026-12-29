@@ -163,10 +163,15 @@ if(SUPABASE_URL.startsWith("http")){
   boton.addEventListener("click",async()=>{
     const nombre=$s("nombre").value.trim(),texto=$s("texto").value.trim();
     if(!nombre||!texto){$s("estado").textContent="Escribe tu nombre y tu mensaje.";return}
+    // límite de 2 mensajes por navegador
+    let usados=0;
+    try{usados=Number(localStorage.getItem("mensajesEnviados"))||0}catch(e){}
+    if(usados>=2){$s("estado").textContent="Ya dejaste tus 2 mensajes.";return}
     boton.disabled=true;
     try{
       const r=await fetch(SUPABASE_URL.replace(/\/+$/,"")+"/rest/v1/mensajes",{method:"POST",headers:{apikey:SUPABASE_KEY,"Content-Type":"application/json",Prefer:"return=minimal"},body:JSON.stringify({nombre,texto})});
       if(!r.ok)throw 0;
+      try{localStorage.setItem("mensajesEnviados",usados+1)}catch(e){}
       $s("texto").value="";$s("estado").textContent="Mensaje enviado a la galaxia.";cargar();
     }catch(e){$s("estado").textContent="No se pudo enviar. Inténtalo de nuevo."}
     boton.disabled=false;
