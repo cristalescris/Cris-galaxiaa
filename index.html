@@ -347,7 +347,7 @@ function pintarEstrellas(lista){
     b.onclick=()=>{
       document.getElementById("lectura")?.remove();
       const d=document.createElement("div");d.id="lectura";
-      d.textContent="* "+m.texto+"\n  — "+m.nombre;
+      d.textContent="* "+m.nombre+"\n  "+m.texto;
       d.onclick=()=>d.remove();document.body.append(d);
     };
     cielo.append(b);
