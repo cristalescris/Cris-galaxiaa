@@ -72,6 +72,10 @@ header .mensaje-estrella.cris::after{content:"👑";position:absolute;bottom:80%
 #lectura.de-cris{border:6px double #ffd700;background:#1c1300;color:#ffe680;text-align:center;font-size:1.35rem;text-shadow:0 0 8px #ffb300;animation:dorado 2s ease-in-out infinite}
 #lectura.de-cris::before{content:"👑\A";display:block;font-size:1.6rem;line-height:1.4}
 @keyframes dorado{0%,100%{box-shadow:0 0 12px #ffb300}50%{box-shadow:0 0 36px #ffd700}}
+#lectura.de-eli{border:4px solid #ff8fc0;border-radius:24px;background:#3c0823;color:#ffe3ef;text-align:center;box-shadow:0 0 28px #ff4f9a}
+#lectura.de-eli::before{content:"💗 🌸 💗\A";display:block}
+#lectura.de-nute{border:6px dashed #e9b06b;border-radius:14px;background:#2a1206;color:#ffe3bd;text-align:center;box-shadow:0 0 24px #8a4b1f}
+#lectura.de-nute::before{content:"🍫 🍓 🍫\A";display:block}
 </style>
 </head>
 <body>
@@ -380,11 +384,14 @@ function pintarEstrellas(lista){
       const d=document.createElement("div");d.id="lectura";
       d.textContent=(tuyo?"✦ Este mensaje es tuyo\n":"")+"* "+m.nombre+"\n  "+m.texto;
       if(esCris(m.nombre))d.classList.add("de-cris");
+      const estilo=estiloDe(m.nombre);if(estilo)d.classList.add(estilo);
       d.onclick=()=>d.remove();document.body.append(d);
     };
     if(m.texto.startsWith("\u2063")){b.style.fontSize="1rem";b.classList.add("roja")}
     if(tuyo){b.classList.add("mia");b.setAttribute("aria-label","Leer tu mensaje")}
     if(esCris(m.nombre))b.classList.add("cris");
+    const especial=estiloDe(m.nombre);
+    if(especial){b.classList.add(especial);b.textContent=especial==="de-eli"?"💗":"🍫"}
     cielo.append(b);
   });
 }
@@ -493,6 +500,12 @@ let colorElegido=0;
 // "Cris" es exclusivo: cuenta mayúsculas, acentos, símbolos y letras repetidas
 function esCris(v){
   return /^c+r+i+s+$/.test(v.normalize("NFD").toLowerCase().replace(/[^a-z]/g,""));
+}
+// diseños propios según el nombre que firma
+function estiloDe(nombre){
+  if(APODOS.test(nombre))return "de-eli";
+  if(/(?<![a-záéíóúñ])nute(l|ll|lla)?(?![a-záéíóúñ])/i.test(nombre))return "de-nute";
+  return "";
 }
 </script>
 </body>
