@@ -36,6 +36,22 @@ header{overflow:hidden}
 #determinacion{display:block;background:none;border:0;color:#ffe14d;font-size:1.6rem;margin:0 0 10px}
 body.tetrico #determinacion,body.tetrico h1{color:#e00000!important;text-shadow:0 0 14px #900}
 body.tetrico input,body.tetrico textarea,body.tetrico button,body.tetrico li{border-color:#900;color:#ff4d4d;animation:none}
+canvas{cursor:pointer}
+#dialogo{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);width:min(90vw,30rem);box-sizing:border-box;min-height:8rem;padding:16px;background:#000;border:4px solid #fff;font-size:1.15rem;line-height:1.6;white-space:pre-wrap;z-index:25}
+#mirada{position:fixed;inset:0;background:#000;z-index:25;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;color:#ff3b3b;text-align:center;white-space:pre-wrap}
+#ojo{width:min(70vw,300px);aspect-ratio:2/1;border:3px solid #c00;border-radius:50%;display:grid;place-items:center;transition:transform 1.2s;box-shadow:0 0 30px #900}
+#pupila{width:22%;aspect-ratio:1;border-radius:50%;background:#e00000;box-shadow:0 0 25px #f00;transition:translate .15s}
+header .mensaje-estrella{position:absolute;width:34px;height:34px;margin:-17px 0 0 -17px;padding:0;border:0;background:none;color:#fff6b0;font-size:1.3rem;text-shadow:0 0 8px #ffd23f,0 0 16px #ffd23f;cursor:pointer;z-index:5;animation:titilar 2.4s ease-in-out infinite}
+@keyframes titilar{50%{opacity:.4;transform:scale(.7)}}
+body.tetrico header .mensaje-estrella{color:#ff4d4d;text-shadow:0 0 10px #f00}
+#lectura{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);width:min(90vw,30rem);box-sizing:border-box;max-height:60vh;overflow:auto;padding:16px;background:#000;border:4px solid #fff;font-size:1.15rem;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere;z-index:24;cursor:pointer}
+.gota{position:fixed;top:-3rem;font-size:2rem;pointer-events:none;z-index:26;animation:caer 3.5s linear both}
+@keyframes caer{to{transform:translateY(115vh) rotate(360deg)}}
+#aviso-dulce{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);width:min(90vw,30rem);box-sizing:border-box;padding:16px;background:#2a1206;border:4px solid #e9b06b;color:#ffe3bd;font-size:1.15rem;line-height:1.6;white-space:pre-wrap;z-index:27;pointer-events:none}
+#guardado{position:fixed;left:0;right:0;top:40%;text-align:center;color:#ffe14d;font-size:2.2rem;text-shadow:0 0 14px #ffb52e,2px 2px 0 #000;pointer-events:none;z-index:28;animation:guardar 1.8s ease-out both}
+@keyframes guardar{0%{opacity:0;transform:scale(.3)}20%{opacity:1;transform:scale(1.15)}35%,75%{opacity:1;transform:scale(1)}100%{opacity:0;transform:translateY(-40px)}}
+h1{animation:arcoiris 8s linear infinite}
+@keyframes arcoiris{0%,100%{color:#ff5f6d}17%{color:#ffa63d}33%{color:#ffe14d}50%{color:#5fe08a}67%{color:#4fd8ff}83%{color:#b08cff}}
 </style>
 </head>
 <body>
@@ -76,8 +92,6 @@ document.getElementById("musica").onclick=e=>{
   },140);
   e.target.textContent="♪ Pausar música";
 };
-// color al azar para el título
-document.querySelector("h1").style.color=`hsl(${Math.floor(Math.random()*360)} 100% 70%)`;
 const $=id=>document.getElementById(id);
 const c=$("c"),x=c.getContext("2d");
 let W,H;
@@ -161,23 +175,12 @@ if(SUPABASE_URL.startsWith("http")){
   boton.disabled=false;
   const url=SUPABASE_URL.replace(/\/+$/,"")+"/rest/v1/mensajes";
   let datos=[],turno=0;
-  // los mensajes guardados van flotando por la galaxia
-  setInterval(()=>{
-    if(!datos.length)return;
-    const m=datos[turno%datos.length],d=document.createElement("div");
-    d.className="flota";d.style.left=[4,52,8,50][turno%4]+"%";d.style.top=[20,30,68,74][turno%4]+"%";
-    d.textContent=m.texto+" — "+m.nombre;
-    document.querySelector("header").append(d);
-    setTimeout(()=>d.remove(),12000);turno++;
-  },3000);
   async function cargar(){
     try{
       const r=await fetch(url+"?select=nombre,texto&order=creado.desc&limit=100",{headers:{apikey:SUPABASE_KEY}});
       if(!r.ok)throw 0;
       datos=await r.json();
-      $s("lista").replaceChildren(...datos.map(m=>{
-        const li=document.createElement("li");li.textContent=m.texto+"\n— "+m.nombre;return li;
-      }));
+      pintarEstrellas(datos);
     }catch(e){$s("estado").textContent="No se pudieron cargar los mensajes."}
   }
   cargar();setInterval(cargar,15000);
@@ -272,6 +275,120 @@ document.getElementById("determinacion").onclick=e=>{
     o.frequency.value=f;v.gain.value=.12;o.connect(v).connect(audio.destination);o.start();return o;
   });
 };
+// secretos: tocar la estrella o el eclipse
+let ocupado=false;
+function escribir(caja,texto,sonido){
+  let n=0;
+  const r=setInterval(()=>{
+    caja.textContent=texto.slice(0,++n);
+    if(sonido&&n%2)blip({data:1});
+    if(n>=texto.length)clearInterval(r);
+  },45);
+  return r;
+}
+// añade o cambia frases aquí (\n es un salto de línea)
+const FRASES=[
+  "* Has llegado a la galaxia de Cris.\n* Deja un mensaje y brillará\n  entre las estrellas.",
+  "* Una estrella te saluda.\n* Parece que te estaba esperando.",
+  "* El brillo es cálido.\n* Por un momento, todo está bien.",
+  "* Pides un deseo en voz baja.\n* La estrella promete guardarlo.",
+  "* Incluso la noche más larga\n  tiene una luz que acompaña.",
+  "* Alguien se alegra de que estés aquí."
+];
+let turnoFrase=0;
+function dialogo(){
+  guardado();
+  const d=document.createElement("div");d.id="dialogo";document.body.append(d);
+  const r=escribir(d,FRASES[turnoFrase++%FRASES.length].replace("\n* Te llenas de determinación.","")+"\n* Te llenas de determinación.",true);
+  d.onclick=()=>{clearInterval(r);d.remove();ocupado=false};
+}
+function mirada(){
+  const boton=document.getElementById("musica"),sonaba=!!reloj;
+  if(sonaba)boton.click();
+  const m=document.createElement("div");m.id="mirada";
+  m.innerHTML='<div id="ojo"><div id="pupila"></div></div><p></p>';
+  document.body.append(m);
+  const ojo=m.querySelector("#ojo"),pupila=m.querySelector("#pupila");
+  ojo.style.transform="scale(0)";
+  setTimeout(()=>ojo.style.transform="scale(1)",900);
+  m.onpointermove=m.onpointerdown=e=>{
+    pupila.style.translate=((e.clientX/innerWidth-.5)*60)+"px "+((e.clientY/innerHeight-.5)*40)+"px";
+  };
+  setTimeout(()=>escribir(m.querySelector("p"),"* ...\n* Tú también me estás mirando, ¿verdad?"),2200);
+  setTimeout(()=>ojo.style.transform="scale(1,0)",6500);
+  setTimeout(()=>{m.remove();ocupado=false;if(sonaba&&!reloj)boton.click()},7800);
+}
+document.getElementById("c").addEventListener("click",e=>{
+  const cv=e.currentTarget,caja=cv.getBoundingClientRect();
+  const W=caja.width,H=caja.height,R=Math.min(W*.42,H*.34);
+  if(ocupado||Math.hypot(e.clientX-caja.left-W/2,e.clientY-caja.top-H*.46)>R*.7)return;
+  ocupado=true;
+  tetrico?mirada():dialogo();
+});
+// cada mensaje es una estrellita
+function pintarEstrellas(lista){
+  const cielo=document.querySelector("header");
+  cielo.querySelectorAll(".mensaje-estrella").forEach(e=>e.remove());
+  lista.slice().reverse().forEach((m,i)=>{
+    const b=document.createElement("button");
+    const a=i*2.39996,r=.3+(i*7%10)/55;
+    b.type="button";b.className="mensaje-estrella";b.textContent="✦";
+    b.setAttribute("aria-label","Leer mensaje de "+m.nombre);
+    b.style.left=(50+Math.cos(a)*r*100)+"%";b.style.top=(55+Math.sin(a)*r*80)+"%";
+    b.style.animationDelay=(-i*.37)+"s";
+    b.onclick=()=>{
+      document.getElementById("lectura")?.remove();
+      const d=document.createElement("div");d.id="lectura";
+      d.textContent="* "+m.texto+"\n  — "+m.nombre;
+      d.onclick=()=>d.remove();document.body.append(d);
+    };
+    cielo.append(b);
+  });
+}
+// secreto dulce: "nute" o "nutella" en el nombre
+let espera,dulce=false;
+function lluviaDulce(){
+  if(dulce)return;dulce=true;
+  audio=audio||new (window.AudioContext||window.webkitAudioContext)();
+  audio.resume();
+  [523,659,784,1047,784,1047,1319].forEach((f,n)=>{
+    const o=audio.createOscillator(),v=audio.createGain(),t=audio.currentTime+n*.13;
+    o.type="triangle";o.frequency.value=f;
+    v.gain.setValueAtTime(.14,t);v.gain.exponentialRampToValueAtTime(.001,t+.3);
+    o.connect(v).connect(audio.destination);o.start(t);o.stop(t+.3);
+  });
+  const cosas=["🍫","🍫","🍫","🍓","🍞","✨","🤎"];
+  for(let n=0;n<60;n++){
+    const d=document.createElement("span");d.className="gota";
+    d.textContent=cosas[n%cosas.length];
+    d.style.left=Math.random()*94+"vw";d.style.animationDelay=Math.random()*2+"s";
+    document.body.append(d);setTimeout(()=>d.remove(),6000);
+  }
+  const aviso=document.createElement("div");aviso.id="aviso-dulce";
+  aviso.textContent="* Encontraste el frasco secreto.\n* La galaxia huele a chocolate.\n* Te llenas de dulzura.";
+  document.body.append(aviso);
+  setTimeout(()=>{aviso.remove();dulce=false},6000);
+}
+document.getElementById("nombre").addEventListener("input",e=>{
+  clearTimeout(espera);
+  const v=e.target.value;
+  // espera un momento para dejar terminar de escribir "nutella"
+  if(/nute(lla)?(?![a-záéíóúñ])/i.test(v))espera=setTimeout(lluviaDulce,600);
+});
+// sonido y animación de guardado
+function guardado(){
+  audio=audio||new (window.AudioContext||window.webkitAudioContext)();
+  audio.resume();
+  [988,1319,1976].forEach((f,n)=>{
+    const o=audio.createOscillator(),v=audio.createGain(),t=audio.currentTime+n*.09;
+    o.type="sine";o.frequency.value=f;
+    v.gain.setValueAtTime(.18,t);v.gain.exponentialRampToValueAtTime(.001,t+.5);
+    o.connect(v).connect(audio.destination);o.start(t);o.stop(t+.5);
+  });
+  document.getElementById("guardado")?.remove();
+  const g=document.createElement("div");g.id="guardado";g.textContent="✦ Guardado";
+  document.body.append(g);setTimeout(()=>g.remove(),1800);
+}
 </script>
 </body>
 </html>
