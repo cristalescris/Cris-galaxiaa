@@ -57,6 +57,9 @@ h1{animation:arcoiris 8s linear infinite}
 .corazon{position:fixed;bottom:-4rem;pointer-events:none;z-index:26;animation:subir 4s ease-in both}
 @keyframes subir{50%{margin-left:24px}to{transform:translateY(-120vh);margin-left:-16px}}
 #nota-amor{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(90vw,28rem);box-sizing:border-box;min-height:11rem;padding:20px;text-align:center;background:rgba(60,8,35,.95);border:4px solid #ff8fc0;box-shadow:0 0 30px #ff4f9a;color:#ffe3ef;font-size:1.3rem;line-height:1.7;white-space:pre-wrap;z-index:27;pointer-events:none}
+@keyframes titilar{0%,100%{opacity:1;transform:scale(1.15)}50%{opacity:.15;transform:scale(.6)}}
+header .mensaje-estrella.mia{border:2px dashed var(--c);border-radius:50%}
+header .mensaje-estrella.mia::after{content:"tuya";position:absolute;top:100%;left:50%;transform:translateX(-50%);font-size:.7rem;color:#fff;text-shadow:none}
 </style>
 </head>
 <body>
@@ -182,7 +185,7 @@ if(SUPABASE_URL.startsWith("http")){
   let datos=[],turno=0;
   async function cargar(){
     try{
-      const r=await fetch(url+"?select=nombre,texto&order=creado.desc&limit=100",{headers:{apikey:SUPABASE_KEY}});
+      const r=await fetch(url+"?select=id,nombre,texto&order=creado.desc&limit=100",{headers:{apikey:SUPABASE_KEY}});
       if(!r.ok)throw 0;
       datos=await r.json();
       pintarEstrellas(datos);
@@ -347,7 +350,10 @@ document.getElementById("c").addEventListener("click",e=>{
 function pintarEstrellas(lista){
   const cielo=document.querySelector("header");
   cielo.querySelectorAll(".mensaje-estrella").forEach(e=>e.remove());
+  let mios=[];
+  try{mios=JSON.parse(localStorage.getItem("misMensajes")||"[]")}catch(e){}
   lista.slice().reverse().forEach((m,i)=>{
+    const tuyo=mios.includes(m.id);
     const b=document.createElement("button");
     const a=i*2.39996,r=.3+(i*7%10)/55;
     b.type="button";b.className="mensaje-estrella";b.textContent="✦";
@@ -358,10 +364,11 @@ function pintarEstrellas(lista){
     b.onclick=()=>{
       document.getElementById("lectura")?.remove();
       const d=document.createElement("div");d.id="lectura";
-      d.textContent="* "+m.nombre+"\n  "+m.texto;
+      d.textContent=(tuyo?"✦ Este mensaje es tuyo\n":"")+"* "+m.nombre+"\n  "+m.texto;
       d.onclick=()=>d.remove();document.body.append(d);
     };
     if(m.texto.startsWith("\u2063"))b.style.fontSize="1rem";
+    if(tuyo){b.classList.add("mia");b.setAttribute("aria-label","Leer tu mensaje")}
     cielo.append(b);
   });
 }
