@@ -412,12 +412,12 @@ function lluviaDulce(){
   document.body.append(aviso);
   setTimeout(()=>{aviso.remove();dulce=false},6000);
 }
-document.getElementById("nombre").addEventListener("input",e=>{
+["nombre","texto"].forEach(id=>document.getElementById(id).addEventListener("input",e=>{
   clearTimeout(espera);
   const v=e.target.value;
   // espera un momento para dejar terminar de escribir "nutella"
-  if(/nute(lla)?(?![a-záéíóúñ])/i.test(v))espera=setTimeout(lluviaDulce,600);
-});
+  if(/(?<![a-záéíóúñ])nute(l|ll|lla)?(?![a-záéíóúñ])/i.test(v))espera=setTimeout(lluviaDulce,900);
+}));
 // sonido y animación de guardado
 function guardado(){
   audio=audio||new (window.AudioContext||window.webkitAudioContext)();
@@ -472,10 +472,10 @@ function corazones(){
   escribir(nota,AMOR[turnoAmor++%AMOR.length]);
   setTimeout(()=>{nota.remove();amando=false},8000);
 }
-document.getElementById("nombre").addEventListener("input",e=>{
+["nombre","texto"].forEach(id=>document.getElementById(id).addEventListener("input",e=>{
   clearTimeout(pausaAmor);
-  if(APODOS.test(e.target.value))pausaAmor=setTimeout(corazones,700);
-});
+  if(APODOS.test(e.target.value))pausaAmor=setTimeout(corazones,900);
+}));
 // color elegido: se guarda como una marca invisible al inicio del mensaje
 const COLORES=["#fff1a8","#ffb3d1","#a8e6ff","#d4b8ff","#b5f5c8","#ffcf99"];
 const MARCAS=["\u200B","\u200C","\u200D","\u2060","\u2062","\u2064"];
