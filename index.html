@@ -69,6 +69,9 @@ header .mensaje-estrella.roja::before,body.tetrico header .mensaje-estrella::bef
 #colores button[aria-pressed="true"],body.tetrico #colores button[aria-pressed="true"]{border-color:var(--c)}
 header .mensaje-estrella.cris{font-size:2rem;color:#ffd700;text-shadow:0 0 10px #ffd700,0 0 22px #ff9d00}
 header .mensaje-estrella.cris::after{content:"👑";position:absolute;bottom:80%;left:50%;transform:translateX(-50%);font-size:.8rem;text-shadow:none}
+#lectura.de-cris{border:6px double #ffd700;background:#1c1300;color:#ffe680;text-align:center;font-size:1.35rem;text-shadow:0 0 8px #ffb300;animation:dorado 2s ease-in-out infinite}
+#lectura.de-cris::before{content:"👑\A";display:block;font-size:1.6rem;line-height:1.4}
+@keyframes dorado{0%,100%{box-shadow:0 0 12px #ffb300}50%{box-shadow:0 0 36px #ffd700}}
 </style>
 </head>
 <body>
@@ -376,6 +379,7 @@ function pintarEstrellas(lista){
       document.getElementById("lectura")?.remove();
       const d=document.createElement("div");d.id="lectura";
       d.textContent=(tuyo?"✦ Este mensaje es tuyo\n":"")+"* "+m.nombre+"\n  "+m.texto;
+      if(esCris(m.nombre))d.classList.add("de-cris");
       d.onclick=()=>d.remove();document.body.append(d);
     };
     if(m.texto.startsWith("\u2063")){b.style.fontSize="1rem";b.classList.add("roja")}
