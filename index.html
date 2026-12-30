@@ -64,6 +64,11 @@ header .mensaje-estrella.roja,body.tetrico header .mensaje-estrella{animation:la
 @keyframes latido{0%,40%,100%{transform:scale(.85) rotate(0)}10%{transform:scale(1.5) rotate(12deg)}20%{transform:scale(1) rotate(-8deg)}30%{transform:scale(1.35) rotate(6deg)}}
 header .mensaje-estrella.roja::before,body.tetrico header .mensaje-estrella::before{content:"";position:absolute;inset:6px;border:2px solid #ff1f1f;border-radius:50%;animation:halo 1.6s ease-out infinite}
 @keyframes halo{from{transform:scale(.4);opacity:1}to{transform:scale(1.8);opacity:0}}
+#colores{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+#colores button,body.tetrico #colores button{width:40px;height:40px;margin:0;padding:0;border:3px solid transparent;border-radius:50%;color:var(--c);font-size:1.4rem;text-shadow:0 0 8px var(--c)}
+#colores button[aria-pressed="true"],body.tetrico #colores button[aria-pressed="true"]{border-color:var(--c)}
+header .mensaje-estrella.cris{font-size:2rem;color:#ffd700;text-shadow:0 0 10px #ffd700,0 0 22px #ff9d00}
+header .mensaje-estrella.cris::after{content:"👑";position:absolute;bottom:80%;left:50%;transform:translateX(-50%);font-size:.8rem;text-shadow:none}
 </style>
 </head>
 <body>
@@ -75,6 +80,7 @@ header .mensaje-estrella.roja::before,body.tetrico header .mensaje-estrella::bef
   <div style="text-align:right"><span id="kyu">kyu</span></div>
   <input id="nombre" maxlength="40" placeholder="Tu nombre" aria-label="Tu nombre">
   <textarea id="texto" maxlength="240" rows="3" placeholder="Tu mensaje" aria-label="Tu mensaje"></textarea>
+  <div id="colores" role="group" aria-label="Color de tu estrella"><span>Tu estrella:</span></div>
   <button id="enviar" disabled>Dejar mensaje</button>
   <p id="estado" role="status"></p>
   <ul id="lista"></ul>
@@ -199,6 +205,7 @@ if(SUPABASE_URL.startsWith("http")){
   boton.addEventListener("click",async()=>{
     const nombre=$s("nombre").value.trim(),texto=$s("texto").value.trim();
     if(!nombre||!texto){$s("estado").textContent="Escribe tu nombre y tu mensaje.";return}
+    if(esCris(nombre)){$s("estado").textContent="* Ese nombre es exclusivo de la estrella dueña de esta galaxia. Usa otro.";return}
     // límite de 2 mensajes por navegador
     let mios=[];
     try{mios=JSON.parse(localStorage.getItem("misMensajes")||"[]")}catch(e){}
@@ -212,7 +219,7 @@ if(SUPABASE_URL.startsWith("http")){
     if(mios.length>=2){$s("estado").textContent="Ya dejaste tus 2 mensajes.";return}
     boton.disabled=true;
     try{
-      const r=await fetch(SUPABASE_URL.replace(/\/+$/,"")+"/rest/v1/mensajes",{method:"POST",headers:{apikey:SUPABASE_KEY,"Content-Type":"application/json",Prefer:"return=representation"},body:JSON.stringify({nombre,texto:tetrico?"\u2063"+texto.slice(0,239):texto})});
+      const r=await fetch(SUPABASE_URL.replace(/\/+$/,"")+"/rest/v1/mensajes",{method:"POST",headers:{apikey:SUPABASE_KEY,"Content-Type":"application/json",Prefer:"return=representation"},body:JSON.stringify({nombre,texto:tetrico?"\u2063"+texto.slice(0,239):MARCAS[colorElegido]+texto.slice(0,239)})});
       if(!r.ok)throw 0;
       try{const nuevo=(await r.json())[0];localStorage.setItem("misMensajes",JSON.stringify([...mios,nuevo.id]))}catch(e){}
       $s("texto").value="";$s("estado").textContent="Mensaje enviado a la galaxia.";cargar();
@@ -364,7 +371,7 @@ function pintarEstrellas(lista){
     b.setAttribute("aria-label","Leer mensaje de "+m.nombre);
     b.style.left=(50+Math.cos(a)*r*100)+"%";b.style.top=(55+Math.sin(a)*r*80)+"%";
     b.style.animationDelay=(-i*.37)+"s";
-    b.style.setProperty("--c",m.texto.startsWith("\u2063")?"#ff1f1f":["#fff1a8","#ffb3d1","#a8e6ff","#d4b8ff","#b5f5c8","#ffcf99"][i%6]);
+    b.style.setProperty("--c",m.texto.startsWith("\u2063")?"#ff1f1f":COLORES[MARCAS.indexOf(m.texto[0])>=0?MARCAS.indexOf(m.texto[0]):i%6]);
     b.onclick=()=>{
       document.getElementById("lectura")?.remove();
       const d=document.createElement("div");d.id="lectura";
@@ -373,6 +380,7 @@ function pintarEstrellas(lista){
     };
     if(m.texto.startsWith("\u2063")){b.style.fontSize="1rem";b.classList.add("roja")}
     if(tuyo){b.classList.add("mia");b.setAttribute("aria-label","Leer tu mensaje")}
+    if(esCris(m.nombre))b.classList.add("cris");
     cielo.append(b);
   });
 }
@@ -464,6 +472,24 @@ document.getElementById("nombre").addEventListener("input",e=>{
   clearTimeout(pausaAmor);
   if(APODOS.test(e.target.value))pausaAmor=setTimeout(corazones,700);
 });
+// color elegido: se guarda como una marca invisible al inicio del mensaje
+const COLORES=["#fff1a8","#ffb3d1","#a8e6ff","#d4b8ff","#b5f5c8","#ffcf99"];
+const MARCAS=["\u200B","\u200C","\u200D","\u2060","\u2062","\u2064"];
+let colorElegido=0;
+["amarillo","rosa","celeste","lila","verde","durazno"].forEach((nombreColor,n)=>{
+  const b=document.createElement("button");b.type="button";b.textContent="✦";
+  b.style.setProperty("--c",COLORES[n]);
+  b.setAttribute("aria-label",nombreColor);b.setAttribute("aria-pressed",n===0);
+  b.onclick=()=>{
+    colorElegido=n;
+    document.querySelectorAll("#colores button").forEach((o,k)=>o.setAttribute("aria-pressed",k===n));
+  };
+  document.getElementById("colores").append(b);
+});
+// "Cris" es exclusivo: cuenta mayúsculas, acentos, símbolos y letras repetidas
+function esCris(v){
+  return /^c+r+i+s+$/.test(v.normalize("NFD").toLowerCase().replace(/[^a-z]/g,""));
+}
 </script>
 </body>
 </html>
