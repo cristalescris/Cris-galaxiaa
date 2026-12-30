@@ -60,9 +60,9 @@ h1{animation:arcoiris 8s linear infinite}
 @keyframes titilar{0%,100%{opacity:1;transform:scale(1.15)}50%{opacity:.15;transform:scale(.6)}}
 header .mensaje-estrella.mia{border:2px dashed var(--c);border-radius:50%}
 header .mensaje-estrella.mia::after{content:"tuya";position:absolute;top:100%;left:50%;transform:translateX(-50%);font-size:.7rem;color:#fff;text-shadow:none}
-header .mensaje-estrella.roja{animation:latido 1.6s ease-in-out infinite}
+header .mensaje-estrella.roja,body.tetrico header .mensaje-estrella{animation:latido 1.6s ease-in-out infinite}
 @keyframes latido{0%,40%,100%{transform:scale(.85) rotate(0)}10%{transform:scale(1.5) rotate(12deg)}20%{transform:scale(1) rotate(-8deg)}30%{transform:scale(1.35) rotate(6deg)}}
-header .mensaje-estrella.roja::before{content:"";position:absolute;inset:6px;border:2px solid #ff1f1f;border-radius:50%;animation:halo 1.6s ease-out infinite}
+header .mensaje-estrella.roja::before,body.tetrico header .mensaje-estrella::before{content:"";position:absolute;inset:6px;border:2px solid #ff1f1f;border-radius:50%;animation:halo 1.6s ease-out infinite}
 @keyframes halo{from{transform:scale(.4);opacity:1}to{transform:scale(1.8);opacity:0}}
 </style>
 </head>
