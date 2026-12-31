@@ -89,13 +89,30 @@ header .mensaje-estrella.cris::after{content:"👑";position:absolute;bottom:80%
 #juego .presa.dorada,body.tetrico #juego .presa.dorada{color:#ffd700;text-shadow:0 0 18px #ff9d00}
 #juego .presa.mala,body.tetrico #juego .presa.mala{color:#ff1f1f;text-shadow:0 0 14px #f00}
 #juego p{font-size:1.3rem;line-height:1.7;white-space:pre-wrap;border:4px solid #fff;padding:20px;width:min(80vw,22rem)}
-#menu{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:16px}
+#menu{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:16px}
 #menu button,body.tetrico #menu button{display:block;width:100%;min-height:52px;margin:0;padding:8px 2px;border:3px solid #ffe14d;background:#000;color:#ffe14d;font-size:clamp(.85rem,3.6vw,1.1rem);overflow-wrap:anywhere}
 body.tetrico #menu button{border-color:#900;color:#ff4d4d}
 #buzon{border:3px solid #444;padding:12px}
 #buzon h2{margin:0 0 10px;font-size:1.25rem;font-weight:400;text-align:center}
 #estado:empty{display:none}
 #determinacion,body.tetrico #determinacion{display:block;width:auto;margin:28px auto 8px;padding:6px 12px;border:0;background:none;font-size:1.1rem;letter-spacing:2px;opacity:.65}
+#maquina{position:fixed;inset:0;z-index:35;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;overflow:auto}
+#globo{width:190px;height:190px;flex:none;box-sizing:border-box;border:5px solid #fff;border-radius:50%;display:flex;flex-wrap:wrap;align-content:flex-end;justify-content:center;gap:3px;padding:22px}
+#globo i{width:32px;height:32px;border-radius:50%}
+#globo.gira i{animation:revolver .3s linear infinite alternate}
+#globo.gira i:nth-child(2n){animation-delay:.15s}
+@keyframes revolver{to{transform:translate(8px,-45px) rotate(180deg)}}
+#capsula{width:60px;height:60px;flex:none;border-radius:50%;visibility:hidden}
+#capsula.sale{visibility:visible;animation:rodar .7s ease-out}
+#capsula.Común{background:linear-gradient(#4fd8ff 50%,#fff 50%)}
+#capsula.Rara{background:linear-gradient(#b08cff 50%,#fff 50%);box-shadow:0 0 18px #b08cff}
+#capsula.Legendaria{background:linear-gradient(#ffd700 50%,#fff 50%);box-shadow:0 0 34px #ffd700}
+@keyframes rodar{0%{transform:translateY(-60px) rotate(-360deg)}70%{transform:translateY(8px)}}
+#maquina p{margin:0;min-height:4em;text-align:center;white-space:pre-wrap;font-size:1.2rem;line-height:1.6}
+#maquina button,body.tetrico #maquina button{width:min(70vw,16rem);margin:0}
+#formas{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+#formas button,body.tetrico #formas button{width:40px;height:40px;margin:0;padding:0;border:3px solid transparent;border-radius:50%;font-size:1.3rem}
+#formas button[aria-pressed="true"],body.tetrico #formas button[aria-pressed="true"]{border-color:#fff}
 </style>
 </head>
 <body>
@@ -104,6 +121,7 @@ body.tetrico #menu button{border-color:#900;color:#ff4d4d}
   <nav id="menu" aria-label="Menú">
     <button id="musica" type="button">♪ Música</button>
     <button id="jugar" type="button">▶ Jugar</button>
+    <button id="gacha" type="button">◉ Gachapón</button>
   </nav>
   <section id="buzon">
   <h2>Deja tu estrella</h2>
@@ -111,6 +129,7 @@ body.tetrico #menu button{border-color:#900;color:#ff4d4d}
   <input id="nombre" maxlength="40" placeholder="Tu nombre" aria-label="Tu nombre">
   <textarea id="texto" maxlength="240" rows="3" placeholder="Tu mensaje" aria-label="Tu mensaje"></textarea>
   <div id="colores" role="group" aria-label="Color de tu estrella"><span>Tu estrella:</span></div>
+  <div id="formas" role="group" aria-label="Forma de tu estrella"></div>
   <button id="enviar" disabled>Dejar mensaje</button>
   <p id="estado" role="status"></p>
   </section>
@@ -251,7 +270,7 @@ if(SUPABASE_URL.startsWith("http")){
     if(mios.length>=2){$s("estado").textContent="Ya dejaste tus 2 mensajes.";return}
     boton.disabled=true;
     try{
-      const r=await fetch(SUPABASE_URL.replace(/\/+$/,"")+"/rest/v1/mensajes",{method:"POST",headers:{apikey:SUPABASE_KEY,"Content-Type":"application/json",Prefer:"return=representation"},body:JSON.stringify({nombre,texto:tetrico?"\u2063"+texto.slice(0,239):MARCAS[colorElegido]+texto.slice(0,239)})});
+      const r=await fetch(SUPABASE_URL.replace(/\/+$/,"")+"/rest/v1/mensajes",{method:"POST",headers:{apikey:SUPABASE_KEY,"Content-Type":"application/json",Prefer:"return=representation"},body:JSON.stringify({nombre,texto:(tetrico?"\u2063":MARCAS[colorElegido])+(formaElegida?"\u2061"+MARCAS[formaElegida-1]:"")+texto.slice(0,237)})});
       if(!r.ok)throw 0;
       try{const nuevo=(await r.json())[0];localStorage.setItem("misMensajes",JSON.stringify([...mios,nuevo.id]))}catch(e){}
       $s("texto").value="";$s("estado").textContent="Mensaje enviado a la galaxia.";cargar();
@@ -417,6 +436,8 @@ function pintarEstrellas(lista){
     if(esCris(m.nombre))b.classList.add("cris");
     const especial=estiloDe(m.nombre);
     if(especial){b.classList.add(especial);b.textContent=especial==="de-eli"?"💗":"🍫"}
+    const f=m.texto.indexOf("\u2061");
+    if(f>=0){const forma=FORMAS[MARCAS.indexOf(m.texto[f+1])];if(forma)b.textContent=forma[0]}
     cielo.append(b);
   });
 }
@@ -589,13 +610,83 @@ document.getElementById("jugar").onclick=()=>{
     terminar();
     j.querySelectorAll(".presa").forEach(e=>e.remove());
     record=Math.max(record,puntos);
+    const premio=Math.floor(puntos/8);ponerFichas(verFichas()+premio);
     try{localStorage.setItem("recordEstrellas",record)}catch(e){}
     const fin=document.createElement("p");
-    fin.textContent="* ¡Se acabó el tiempo!\n* Puntos: "+puntos+"\n* Récord: "+record+"\n* Te llenas de determinación.";
+    fin.textContent="* ¡Se acabó el tiempo!\n* Puntos: "+puntos+"\n* Récord: "+record+"\n* Fichas ganadas: "+premio+"\n* Te llenas de determinación.";
     j.append(fin);[523,659,784].forEach((f,n)=>setTimeout(()=>pitido(f,.3),n*140));
   },1000);
   j.querySelector("#salir").onclick=()=>{terminar();j.remove()};
 };
+// gachapón: añade o cambia premios aquí
+const PREMIOS={
+  "Común":["Un abrazo virtual 🤗","Una galleta imaginaria 🍪","Una estrella de bolsillo ⭐","Un calcetín sin pareja 🧦","Un minuto de buena suerte 🍀"],
+  "Rara":["Un gatito astronauta 🐱‍🚀","Un pedacito de luna 🌙","Un frasco de chocolate 🍫"],
+  "Legendaria":["¡La estrella dorada de la galaxia! 🌟","¡Un 2027 lleno de cosas bonitas! 🎆"]
+};
+document.getElementById("gacha").onclick=()=>{
+  if(document.getElementById("maquina"))return;
+  const m=document.createElement("div");m.id="maquina";
+  m.innerHTML='<div id="globo"></div><div id="capsula"></div><p role="status">Gira la perilla y prueba tu suerte.</p><button type="button" id="girar">⟳ Girar</button><button type="button" id="cerrar">✕ Salir</button>';
+  document.body.append(m);
+  const globo=m.querySelector("#globo"),capsula=m.querySelector("#capsula"),texto=m.querySelector("p"),girar=m.querySelector("#girar");
+  const colores=["#ff6ec7","#4fd8ff","#ffe14d","#b08cff","#7ee8a0"];
+  for(let n=0;n<14;n++){const b=document.createElement("i");b.style.background=`linear-gradient(${colores[n%5]} 50%,#fff 50%)`;globo.append(b)}
+  m.querySelector("#cerrar").onclick=()=>m.remove();
+  const saldo=()=>girar.textContent="⟳ Girar (fichas: "+verFichas()+")";
+  saldo();
+  girar.onclick=()=>{
+    if(verFichas()<1){texto.textContent="* No tienes fichas.\n* Gana una con 8 puntos en Jugar.";return}
+    ponerFichas(verFichas()-1);saldo();
+    girar.disabled=true;capsula.className="";texto.textContent="* Girando...";globo.classList.add("gira");
+    for(let n=0;n<8;n++)setTimeout(()=>pitido(220+n*40,.08),n*150);
+    setTimeout(()=>{
+      globo.classList.remove("gira");
+      const suerte=Math.random(),tipo=suerte<.08?"Legendaria":suerte<.35?"Rara":"Común";
+      const lista=PREMIOS[tipo];
+      // a veces la cápsula trae una forma para tu estrella
+      const faltan=FORMAS.map((f,n)=>n+1).filter(n=>!ganadas.includes(n));
+      const premioForma=faltan.length&&Math.random()<.4?faltan[Math.floor(Math.random()*faltan.length)]:0;
+      capsula.className="sale "+tipo;
+      texto.textContent="* Cápsula "+tipo.toLowerCase()+"\n* "+lista[Math.floor(Math.random()*lista.length)];
+      (tipo==="Legendaria"?[523,659,784,1047,1319]:[659,988]).forEach((f,n)=>setTimeout(()=>pitido(f,.25),n*110));
+      if(premioForma){
+        ganadas.push(premioForma);
+        try{localStorage.setItem("formasGanadas",JSON.stringify(ganadas))}catch(e){}
+        formaElegida=premioForma;pintarFormas();
+        texto.textContent="* ¡Nueva forma de estrella!\n* "+FORMAS[premioForma-1][0]+" "+FORMAS[premioForma-1][1];
+      }
+      girar.disabled=false;
+    },1400);
+  };
+};
+// formas de estrella que se ganan en el gachapón
+const FORMAS=[["❉","Estrella de marea"],["✿","Estrella flor"],["☾","Media luna"],["♥","Estrella corazón"],["❄","Copo estelar"],["♫","Estrella musical"]];
+let formaElegida=0,ganadas=[];
+try{ganadas=JSON.parse(localStorage.getItem("formasGanadas")||"[]")}catch(e){}
+function pintarFormas(){
+  const caja=document.getElementById("formas");
+  caja.textContent="Forma: ";
+  [0,...ganadas].forEach(n=>{
+    const b=document.createElement("button");b.type="button";
+    b.textContent=n?FORMAS[n-1][0]:"✦";
+    b.setAttribute("aria-label",n?FORMAS[n-1][1]:"Estrella normal");
+    b.setAttribute("aria-pressed",n===formaElegida);
+    b.onclick=()=>{formaElegida=n;pintarFormas()};
+    caja.append(b);
+  });
+}
+pintarFormas();
+// fichas del gachapón: se empieza con 1 de regalo y se ganan jugando
+let fichasMemoria=1;
+function verFichas(){
+  try{const v=localStorage.getItem("fichas");if(v!==null)return Number(v)||0}catch(e){}
+  return fichasMemoria;
+}
+function ponerFichas(n){
+  fichasMemoria=n;
+  try{localStorage.setItem("fichas",n)}catch(e){}
+}
 </script>
 </body>
 </html>
